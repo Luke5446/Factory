@@ -196,7 +196,7 @@ input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
           <label>Width (cm)<input id="rW" type="number" min="500" step="10"></label>
           <label>Length (cm)<input id="rH" type="number" min="500" step="10"></label>
         </div>
-        <p class="note" style="margin-top:8px">Warehouse 2 is drawn at an assumed 25 m × 29 m until measured. Change the size here; items keep their positions from the top-left corner.</p>
+        <p class="note" style="margin-top:8px">Warehouse 2 is drawn at an assumed 31 m × 30 m until measured. Change the size here; items keep their positions from the top-left corner.</p>
       </section>
 
       <section class="card" aria-labelledby="hMz" id="mzCard">
@@ -311,19 +311,23 @@ const SITES={
     trayNote:"Plant room, outside or not needed"
   },
   stores:{
-    id:"stores",title:"Stores Floor Plan · Warehouse 2",sub:"Pick & pack racking, 8 runs × 7 bays, picked to 3 m · room size assumed until measured",
-    room:{w:2500,h:2900},roomEditable:true,
+    id:"stores",title:"Stores Floor Plan · Warehouse 2",sub:"Pick & pack racking, 8 centre runs × 7 bays picked to 3 m, B/C bulk bays on the walls · room size assumed until measured",
+    room:{w:3100,h:3000},roomEditable:true,
     pillars:[],
     mezz:false,defaultMezz:{x:0,y:0,w:100,h:100,overlay:false},
     doors:[
-      {id:"d1",name:"Roller door",side:"bottom",at:150,len:400},
-      {id:"d2",name:"Personnel door",side:"bottom",at:2350,len:90,fire:true}
+      {id:"d1",name:"Shutter to bulk / new production",side:"bottom",at:1300,len:400},
+      {id:"d2",name:"Goods out shutter (cold draft)",side:"left",at:2550,len:400},
+      {id:"d3",name:"Door",side:"left",at:2300,len:90},
+      {id:"d4",name:"Door",side:"top",at:40,len:90},
+      {id:"d5",name:"Door",side:"right",at:2000,len:90,fire:true},
+      {id:"d6",name:"Door",side:"top",at:2900,len:90}
     ],
     depts:{
-      rack:{label:"Pick racking (bulk pallets above)",v:"--cut"},
+      rack:{label:"Racking (pick bays, bulk above / wall bays)",v:"--cut"},
       pack:{label:"Pick & pack",v:"--fin"},
       desk:{label:"Desks & office",v:"--emb"},
-      plant:{label:"Plant / other",v:"--plant"},
+      plant:{label:"Goods in / other",v:"--plant"},
       walk:{label:"FLT aisle / walkway",v:"--walk"}
     },
     dorder:["rack","pack","desk","plant","walk"],newDept:"pack",
@@ -349,19 +353,22 @@ const DORDER=SITE.dorder;
 const SNAP=5;
 
 function buildDraft(){ return SITE.id==="stores"?buildStoresDraft():buildProdDraft(); }
-/* Stores starter (7 Dec 2026): 8 runs x 7 bays of 270 x 110 in 4 back-to-back pairs, 278.5 aisles, 300 FLT cross aisle,
-   go-bay central, 4 end-on packing tables with a pallet each, pallet lane to the roller door, desks by the door, spare bays nearest the door for returns. */
+/* Stores starter (7 Dec 2026): 8 centre runs x 7 bays (270 x 110) in 4 back-to-back pairs, 278.5 aisles, B/C bulk bays on the side walls,
+   300 FLT cross aisle, packing line on the right away from the goods-out shutter draft, pallet lane along the bottom wall to goods out,
+   goods in by the left-wall shutters, bottom shutter = opening to bulk / new production, spare bays nearest packing for returns. */
 function buildStoresDraft(){
   const L=[];let n=0;
   const add=(name,dept,w,h,x,y)=>{L.push({id:"i"+(++n),name,dept,w,h,x,y});};
-  const BAY=270,DEP=110,GAP=10,AIS=280,NB=7,PAIR=2*DEP+GAP,X0=Math.round((ROOM.w-(4*PAIR+5*AIS))/2),Y0=100,CROSS=300;
-  const rackLen=NB*BAY, yCross=Y0+rackLen;
-  // outer + between-pair aisles (FLT access to every run)
-  for(let a=0;a<5;a++) add(a===0||a===4?"FLT aisle 280":"FLT aisle 280 (pick both sides)","walk",AIS,rackLen,X0+a*(PAIR+AIS),Y0);
-  add("FLT cross aisle 300","walk",4*PAIR+5*AIS,CROSS,X0,yCross);
-  // racking, bays numbered from the cross-aisle end (bay 1 = nearest packing)
+  const BAY=270,DEP=110,GAP=10,AIS=280,NB=7,PAIR=2*DEP+GAP,X0=DEP+AIS,Y0=100,CROSS=300;
+  const rackLen=NB*BAY, yCross=Y0+rackLen, blockW=4*PAIR+5*AIS;
+  // side-wall bulk bays (B = 270, C = 135 on the Palletower drawing; drawn as 270 here, split as needed)
+  for(let b=0;b<NB;b++){ add(`Wall bay L${b+1} (B/C bulk)`,"rack",DEP,BAY,0,Y0+b*BAY); add(`Wall bay R${b+1} (B/C bulk)`,"rack",DEP,BAY,ROOM.w-DEP,Y0+b*BAY); }
+  // aisles: wall aisles + between pairs (FLT access to every run)
+  for(let a=0;a<5;a++) add(a===0||a===4?"FLT aisle 280 (wall bays + run)":"FLT aisle 280 (pick both sides)","walk",AIS,rackLen,X0+a*(PAIR+AIS)-AIS,Y0);
+  add("FLT cross aisle 300","walk",ROOM.w,CROSS,0,yCross);
+  // centre runs, bays numbered from the cross-aisle end (bay 1 = nearest packing)
   for(let p=0;p<4;p++) for(let h=0;h<2;h++){
-    const run=p*2+h+1, rx=X0+AIS+p*(PAIR+AIS)+h*(DEP+GAP);
+    const run=p*2+h+1, rx=X0+p*(PAIR+AIS)+h*(DEP+GAP);
     for(let b=0;b<NB;b++){
       const y=yCross-(b+1)*BAY;
       let name=`R${run} bay ${b+1}`;
@@ -371,9 +378,11 @@ function buildStoresDraft(){
       add(name,"rack",DEP,BAY,rx,y);
     }
   }
-  // packing zone below the cross aisle
-  const yPack=yCross+CROSS, cx=Math.round(ROOM.w/2/5)*5;
-  add("Roller door clear 400 × 400","walk",400,400,150,ROOM.h-400);
+  // bottom zone: goods in by the left-wall shutters, packing on the right away from the draft
+  const yPack=yCross+CROSS;
+  add("Goods in (pallets off the goods-out shutter)","plant",420,ROOM.h-yPack-20,120,yPack+10);
+  add("Shutter to bulk / new production · keep clear 400","walk",400,300,1300,ROOM.h-300);
+  const cx=Math.round(ROOM.w*0.7/5)*5;
   add("Go-bay (picks dropped here) 360 × 100","pack",360,100,cx-180,yPack+20);
   const tw=90,tl=180,tg=150,span=4*tw+3*tg,tx0=cx-Math.round(span/2/5)*5;
   for(let i=0;i<4;i++){
@@ -381,10 +390,10 @@ function buildStoresDraft(){
     add(`Packing table ${i+1} 90 × 180`,"pack",tw,tl,x,yPack+190);
     add(`Pallet ${i+1} 120 × 100`,"pack",120,100,x-15,yPack+190+tl+20);
   }
-  add("Pallet lane to roller door 100","walk",tx0+3*(tw+tg)+105-560,100,560,ROOM.h-110);
-  add("Dispatch desk 160 × 80","desk",160,80,600,yPack+40);
-  add("WM desk 160 × 80","desk",160,80,600,yPack+160);
-  add("Picking ladder (parked)","plant",60,120,ROOM.w-220,yPack+40);
+  add("Pallet lane to goods out 100","walk",tx0+3*(tw+tg)+105-540,100,540,ROOM.h-110);
+  add("Dispatch desk 160 × 80","desk",160,80,ROOM.w-300,yPack+40);
+  add("WM desk 160 × 80","desk",160,80,ROOM.w-300,yPack+160);
+  add("Picking ladder (parked)","plant",60,120,cx+420,yPack+20);
   return L;
 }
 function buildProdDraft(){
