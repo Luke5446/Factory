@@ -282,7 +282,8 @@ input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 const NS="http://www.w3.org/2000/svg";
 /* ---------- areas (sites): each has its own room, doors, item types, draft and saved versions ----------
    Open ?site=stores for the Stores (Warehouse 2) plan. v2, 7 Dec 2026.
-   v2.1, 8 Dec 2026: Stores room set to 24.5 x 30.7 m and doors placed from Palletower drawing JN009996 rev3; aisles sized to the room. */
+   v2.1, 8 Dec 2026: Stores room set to 24.5 x 30.7 m and doors placed from Palletower drawing JN009996 rev3; aisles sized to the room.
+   v2.2, 8 Dec 2026: Stores frames 900 deep, aisles 2785, wall B/C bays at their rev3 positions. Existing browser copies keep the old draft until Reset to draft. */
 const SITES={
   prod:{
     id:"prod",title:"New Production Floor Plan",sub:"Room 18.5 m × 25.5 m · cutting, production and EMB in one space",
@@ -312,7 +313,7 @@ const SITES={
     trayNote:"Plant room, outside or not needed"
   },
   stores:{
-    id:"stores",title:"Stores Floor Plan · Warehouse 2",sub:"Pick & pack racking, 8 centre runs × 7 bays picked to 3 m, B/C bulk bays on the walls · room 24.5 m × 30.7 m from Palletower JN009996 rev3",
+    id:"stores",title:"Stores Floor Plan · Warehouse 2",sub:"Pick & pack racking, 8 centre runs × 7 bays picked to 3 m, B/C bulk bays on the walls · room, frames (900 deep) and aisles (2.785 m) from Palletower JN009996 rev3",
     room:{w:2453,h:3073},roomEditable:true,
     pillars:[],
     mezz:false,defaultMezz:{x:0,y:0,w:100,h:100,overlay:false},
@@ -361,11 +362,14 @@ function buildDraft(){ return SITE.id==="stores"?buildStoresDraft():buildProdDra
 function buildStoresDraft(){
   const L=[];let n=0;
   const add=(name,dept,w,h,x,y)=>{L.push({id:"i"+(++n),name,dept,w,h,x,y});};
-  const BAY=270,DEP=110,GAP=10,NB=7,PAIR=2*DEP+GAP,Y0=100,CROSS=300;
-  const AIS=Math.min(280,Math.floor((ROOM.w-2*DEP-4*PAIR)/5)), X0=DEP+AIS; // aisles sized to the room (262 at 24.5 m; Palletower draws 2785)
+  const BAY=270,DEP=90,GAP=10,NB=7,PAIR=2*DEP+GAP,Y0=100,CROSS=300;   // Palletower frames 900 deep (JN006924), 100 row spacer
+  const AIS=Math.min(278,Math.floor((ROOM.w-2*DEP-4*PAIR)/5));          // 2785 aisles as drawn; shrinks if the room is narrower
+  const X0=DEP+AIS+Math.floor((ROOM.w-(2*DEP+4*PAIR+5*AIS))/2/5)*5;     // centre the runs between the wall bays
   const rackLen=NB*BAY, yCross=Y0+rackLen, blockW=4*PAIR+5*AIS;
-  // side-wall bulk bays (B = 270, C = 135 on the Palletower drawing; drawn as 270 here, split as needed)
-  for(let b=0;b<NB;b++){ add(`Wall bay L${b+1} (B/C bulk)`,"rack",DEP,BAY,0,Y0+b*BAY); add(`Wall bay R${b+1} (B/C bulk)`,"rack",DEP,BAY,ROOM.w-DEP,Y0+b*BAY); }
+  // side-wall bulk bays as positioned on Palletower layout rev3 (B = 2700 / 2 pallets, C = 1350 / 1 pallet, in C+B pairs between the 440 wall piers)
+  const WALL={L:[["C",90],["B",230],["C",615],["B",760],["C",1145],["B",1285]],
+              R:[["C",75],["B",220],["C",610],["B",750],["C",1120],["B",1260],["B",1685],["B",2395]]};   // R: a C at 2255 is dropped (it would sit in the cross aisle)
+  for(const side of ["L","R"]) WALL[side].forEach(([t,y],k)=>add(`Wall bay ${side}${k+1} · ${t} (${t==="B"?"2 pallets":"1 pallet"} wide)`,"rack",DEP,t==="B"?270:135,side==="L"?0:ROOM.w-DEP,y));
   // aisles: wall aisles + between pairs (FLT access to every run)
   for(let a=0;a<5;a++) add(a===0||a===4?`FLT aisle ${AIS} (wall bays + run)`:`FLT aisle ${AIS} (pick both sides)`,"walk",AIS,rackLen,X0+a*(PAIR+AIS)-AIS,Y0);
   add("FLT cross aisle 300","walk",ROOM.w,CROSS,0,yCross);
@@ -394,8 +398,8 @@ function buildStoresDraft(){
     add(`Pallet ${i+1} 120 × 100`,"pack",120,100,x-15,yPack+190+tl+10);
   }
   add("Pallet lane to goods out 100","walk",tx0+3*(tw+tg)+105-540,100,540,ROOM.h-110);
-  add("Dispatch desk 160 × 80","desk",160,80,ROOM.w-300,yPack+40);
-  add("WM desk 160 × 80","desk",160,80,ROOM.w-300,yPack+160);
+  add("Dispatch desk 80 × 160","desk",80,160,ROOM.w-80,2680);
+  add("WM desk 80 × 160","desk",80,160,ROOM.w-260,2680);
   add("Picking ladder (parked)","plant",60,120,cx-620,yPack+20);
   return L;
 }
