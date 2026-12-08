@@ -30,19 +30,19 @@ svg{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
-<header><h1>Pick walk demo · <b>slot by speed</b> vs slot by type</h1><p>Same racking, same orders, same picker. Products come from 2 years of Sage sales. Walking speed 1.2 m/s, 15 s per line.</p></header>
+<header><h1>Pick walk demo · <b>slot by speed</b> vs slot by type</h1><p id="hdrNote">Same racking, same orders, same picker. Products and speeds come from 2 years of Sage sales; plan A places them in the order of their real bins today. Walking speed 1.2 m/s, 15 s per line.</p></header>
 <div class="wrap">
   <div class="ctrl">
     <button id="bRace" class="gold">▶ Race one order</button>
     <button id="bSim">Run 1,000 orders</button>
     <button id="bReset" style="background:#5b656a">Reset</button>
-    <label>Lines per order (avg) <input id="nLines" type="number" min="1" max="12" value="3"></label>
+    <label id="lblLines">Lines per order (avg) <input id="nLines" type="number" min="1" max="12" value="3"></label>
     <label>Orders per day <input id="nDay" type="number" min="10" max="2000" value="150"></label>
     <label>Speed <input id="spd" type="range" min="1" max="8" value="3"></label>
     <span id="status" style="font-size:13px;color:var(--muted)"></span>
   </div>
   <div class="plans">
-    <div class="plan A"><h2><span><span class="tag">A · By type</span> (how we pick today)</span><small>OH together, Wagamama together, NHSP together…</small></h2><div id="svgA"></div>
+    <div class="plan A"><h2><span><span class="tag">A · By type</span> (how we pick today)</span><small>today's BinFinder bins in aisle order: B/C = OH, G = Wagamama, L = NHSP…</small></h2><div id="svgA"></div>
       <div class="score"><div class="stat"><div class="v" id="aM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="aT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="aAvg">–</div><div class="k">avg metres / order (1,000)</div></div><div class="stat"><div class="v" id="aWk">–</div><div class="k">hours walking / week</div></div></div></div>
     <div class="plan B"><h2><span><span class="tag">B · By speed</span> (the standard)</span><small>fastest sellers in the bays nearest the go-bay</small></h2><div id="svgB"></div>
       <div class="score"><div class="stat"><div class="v" id="bM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="bT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="bAvg">–</div><div class="k">avg metres / order (1,000)</div></div><div class="stat"><div class="v" id="bWk">–</div><div class="k">hours walking / week</div></div></div></div>
@@ -51,13 +51,16 @@ svg{width:100%;height:auto;display:block}
   <div class="order" id="orderBox">Press <b>Race one order</b>. The same order is picked on both plans at the same time.</div>
   <div class="why"><h3>Why speed beats type</h3><ul>
     <li><b>Picks are not evenly spread.</b> In our sales data the top 20% of codes make about 90% of the units sold. Put those 20% in the bays by the cross aisle and most walks stop at bay 1 or 2.</li>
-    <li><b>Grouping by brand spreads the fast codes across the whole warehouse.</b> OH, Wagamama, NHSP and Tibard all have fast and slow lines, so every order walks to the far end of several runs.</li>
+    <li><b>Grouping by brand spreads the fast codes across the whole warehouse.</b> Plan A is today's BinFinder order: aisles B and C are OH, G is Wagamama, L is NHSP, K and J are bought-in. Each group has fast and slow lines, so every order walks to the far end of several runs.</li>
     <li><b>The picker never needs to know the brand.</b> The pick list carries the bin location; BinFinder and the WMS do the remembering. Codes stay in size order within a style wherever they sit.</li>
     <li><b>It is easy to keep right.</b> Re-slot the handful of codes that change speed each quarter; nothing else moves.</li></ul></div>
 </div>
 <script>
 (async()=>{
-const data=await (await fetch('pickdata.json')).json();   // [{c:code,g:group,s:sold2yr,t:B|C}] sorted by sales desc
+const ORDERS_DAYS=365;
+const data=await (await fetch('pickdata.json')).json();   // [{c:code,g:group,s:sold2yr,t:B|C,b:current bin}] sorted by sales desc
+let ORDERS=null;try{const r=await fetch('orders.json');if(r.ok)ORDERS=await r.json();}catch(e){}   // optional real orders [{so,co,n:[codes]}]
+const byCode={};data.forEach(d=>byCode[d.c]=d);
 /* ---- geometry (cm), matches the Stores plan: 8 runs x 7 bays, bay 270 x 110, aisles 280, cross aisle 300, go-bay central ---- */
 const BAY=270,DEP=110,GAP=10,AIS=280,NB=7,PAIR=2*DEP+GAP;
 const X0=AIS, Y0=60, LEN=NB*BAY, CROSS=300, W=4*PAIR+5*AIS+2*AIS-AIS, H=Y0+LEN+CROSS+260;
@@ -77,7 +80,9 @@ function slot(order,bayOrder){ // order: codes in fill order; bayOrder: bays in 
   for(const d of order){ while(bi<bayOrder.length&&used+cost(d)>CAP){bi++;used=0;} const bay=bayOrder[Math.min(bi,bayOrder.length-1)]; used+=cost(d); map[d.c]=bay; }
   return map;
 }
-const byType=data.slice().sort((a,b)=>a.g.localeCompare(b.g)||a.c.localeCompare(b.c));
+// plan A: today's layout - follow the real bin (aisle letter, bay number, level) from BinFinder; codes with no bin go last, grouped by type
+const binKey=d=>{const m=/^([A-Z])(\d{3})([A-D])$/.exec(d.b||'');return m?m[1]+m[2]+m[3]:(d.b?'Y'+d.b:'Z'+d.g);};
+const byType=data.slice().sort((a,b)=>binKey(a).localeCompare(binKey(b))||a.c.localeCompare(b.c));
 const baysSeq=bays.slice().sort((a,b)=>a.r-b.r||a.b-b.b);                       // run 1 bay 1..7, run 2 ...
 const bySpeed=data.slice();                                                       // already sales desc
 const dist=(bay)=>Math.abs(bay.cx-goBay.x)+(goBay.y-bay.cy);
@@ -87,7 +92,15 @@ const mapA=slot(byType,baysSeq), mapB=slot(bySpeed,baysNear);
 let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
 const cum=[];data.reduce((a,d)=>{a+=d.s;cum.push(a);return a;},0);
 const pickCode=()=>{const r=rnd()*totalSales;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return data[lo];};
-function makeOrder(avg){const n=Math.max(1,Math.round(-Math.log(1-rnd())*avg)||1);const s=new Set();while(s.size<Math.min(n,12))s.add(pickCode());return [...s];}
+function simOrder(avg){const n=Math.max(1,Math.round(-Math.log(1-rnd())*avg)||1);const s=new Set();while(s.size<Math.min(n,12))s.add(pickCode());return [...s];}
+let REAL=null;if(ORDERS){REAL=ORDERS.map(o=>({so:o.so,co:o.co,lines:o.n.map(c=>byCode[c]).filter(Boolean)})).filter(o=>o.lines.length);}
+let realIdx=0;
+function makeOrder(avg){if(REAL){const o=REAL[Math.floor(rnd()*REAL.length)];lastSO=o;return o.lines;}lastSO=null;return simOrder(avg);}
+let lastSO=null;
+if(REAL){document.getElementById('lblLines').style.display='none';const perDay=Math.round(REAL.length/(ORDERS_DAYS||365)*7/5);document.getElementById('nDay').value=perDay;
+  const avgL=(REAL.reduce((a,o)=>a+o.lines.length,0)/REAL.length).toFixed(1);
+  document.getElementById('hdrNote').textContent=`Same racking, same orders, same picker. Orders are ${REAL.length.toLocaleString()} real despatched orders from Sage (last 12 months, Tibard + OH, ${avgL} pick lines each on average). Plan A places products in the order of their real bins today. Walking speed 1.2 m/s, 15 s per line.`;
+  document.getElementById('bSim').textContent='Run 1,000 real orders';}
 /* ---- routing: from go-bay, visit needed aisles left to right, in each go to the deepest bay and back ---- */
 function route(order,map){
   const need={};for(const d of order){const b=map[d.c];const a=aisleOf(b.r);(need[a]=need[a]||[]).push(b);}
@@ -128,7 +141,7 @@ function draw(id,map){
 }
 let VA=draw('svgA',mapA),VB=draw('svgB',mapB);
 const fmtT=s=>s>=60?Math.floor(s/60)+' min '+Math.round(s%60)+' s':Math.round(s)+' s';
-function showOrder(order){document.getElementById('orderBox').innerHTML='<b>Order: '+order.length+' line'+(order.length>1?'s':'')+'</b> '+order.map(d=>`<code>${d.c} <span style="color:#8a8f99">${d.g}</span> → A: R${mapA[d.c].r} bay ${mapA[d.c].b} · B: R${mapB[d.c].r} bay ${mapB[d.c].b}</code>`).join(' ');}
+function showOrder(order){document.getElementById('orderBox').innerHTML='<b>'+(lastSO?'SO '+lastSO.so+(lastSO.co?' · '+lastSO.co:'')+': ':'Order: ')+order.length+' line'+(order.length>1?'s':'')+'</b> '+order.map(d=>`<code>${d.c} <span style="color:#8a8f99">${d.g}${d.b?' · today '+d.b:''}</span> → A: R${mapA[d.c].r} bay ${mapA[d.c].b} · B: R${mapB[d.c].r} bay ${mapB[d.c].b}</code>`).join(' ');}
 let anim=null;
 function race(){
   if(anim)cancelAnimationFrame(anim);
@@ -147,7 +160,7 @@ function race(){
   const st=document.getElementById('status');st.textContent='Racing…';
   const step=()=>{pa=Math.min(pa+spd,TA);pb=Math.min(pb+spd,TB);const A=at(RA,pa),B=at(RB,pb);
     VA.dot.setAttribute('cx',A.x);VA.dot.setAttribute('cy',A.y);VB.dot.setAttribute('cx',B.x);VB.dot.setAttribute('cy',B.y);
-    if(pa<TA||pb<TB)anim=requestAnimationFrame(step);else{anim=null;st.textContent=`B walked ${Math.round(RA.m-RB.m)} m less (${Math.round((1-RB.m/RA.m)*100)}% shorter).`;}};
+    if(pa<TA||pb<TB)anim=requestAnimationFrame(step);else{anim=null;st.textContent=RB.m<=RA.m?`B walked ${Math.round(RA.m-RB.m)} m less (${Math.round((1-RB.m/RA.m)*100)}% shorter).`:`A walked ${Math.round(RB.m-RA.m)} m less on this order.`;}};
   anim=requestAnimationFrame(step);
 }
 function sim(){
