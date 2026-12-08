@@ -43,11 +43,11 @@ svg{width:100%;height:auto;display:block}
   </div>
   <div class="plans">
     <div class="plan A"><h2><span><span class="tag">A · By type</span> (how we pick today)</span><small>today's BinFinder bins in aisle order: B/C = OH, G = Wagamama, L = NHSP…</small></h2><div id="svgA"></div>
-      <div class="score"><div class="stat"><div class="v" id="aM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="aT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="aAvg">–</div><div class="k">avg metres / order (run)</div></div><div class="stat"><div class="v" id="aWk">–</div><div class="k">hours walking / week</div></div></div></div>
+      <div class="score"><div class="stat"><div class="v" id="aM">–</div><div class="k" id="aMk">metres this order</div></div><div class="stat"><div class="v" id="aT">–</div><div class="k" id="aTk">time this order</div></div><div class="stat"><div class="v" id="aAvg">–</div><div class="k" id="aAvgk">avg metres / order (run)</div></div><div class="stat"><div class="v" id="aWk">–</div><div class="k" id="aWkk">hours walking / week</div></div></div></div>
     <div class="plan B"><h2><span><span class="tag">B · By speed</span> (the standard)</span><small>fastest sellers in the bays nearest the go-bay</small></h2><div id="svgB"></div>
-      <div class="score"><div class="stat"><div class="v" id="bM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="bT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="bAvg">–</div><div class="k">avg metres / order (run)</div></div><div class="stat"><div class="v" id="bWk">–</div><div class="k">hours walking / week</div></div></div></div>
+      <div class="score"><div class="stat"><div class="v" id="bM">–</div><div class="k" id="bMk">metres this order</div></div><div class="stat"><div class="v" id="bT">–</div><div class="k" id="bTk">time this order</div></div><div class="stat"><div class="v" id="bAvg">–</div><div class="k" id="bAvgk">avg metres / order (run)</div></div><div class="stat"><div class="v" id="bWk">–</div><div class="k" id="bWkk">hours walking / week</div></div></div></div>
   </div>
-  <div class="leg"><span><span class="sw" style="background:#2b5fa8"></span>fast seller (top 20% of volume)</span><span><span class="sw" style="background:#9ab4d8"></span>medium</span><span><span class="sw" style="background:#e3e8ef"></span>slow (sells under 1 a week)</span><span><span class="sw" style="background:#ffd34d"></span>picked this order</span><span>After a 1,000-order run the bays shade by how often they were visited.</span></div>
+  <div class="leg"><span><span class="sw" style="background:#2b5fa8"></span>fast seller (top 20% of volume)</span><span><span class="sw" style="background:#9ab4d8"></span>medium</span><span><span class="sw" style="background:#e3e8ef"></span>slow (sells under 1 a week)</span><span><span class="sw" style="background:#ffd34d"></span>picked this order</span><span>After a run the bays use the same three colours for visits: dark = the 20% of bays picked from most, mid = next 40%, light = rarely visited.</span></div>
   <div class="order" id="orderBox">Press <b>Race one order</b>. The same order is picked on both plans at the same time.</div>
   <div class="why"><h3>Why speed beats type</h3><ul>
     <li><b>Picks are not evenly spread.</b> In our sales data the top 20% of codes make about 90% of the units sold. Put those 20% in the bays by the cross aisle and most walks stop at bay 1 or 2.</li>
@@ -151,6 +151,7 @@ function race(){
   if(anim)cancelAnimationFrame(anim);
   const order=makeOrder(+document.getElementById('nLines').value||3);showOrder(order);
   const RA=route(order,mapA),RB=route(order,mapB);
+  for(const [id,t] of [['aMk','metres this order'],['bMk','metres this order'],['aTk','time this order'],['bTk','time this order']])document.getElementById(id).textContent=t;
   for(const [V,R,map,pm,pt] of [[VA,RA,mapA,'aM','aT'],[VB,RB,mapB,'bM','bT']]){
     for(const k in V.bayEls)V.bayEls[k].el.setAttribute('fill',V.bayEls[k].fill);
     for(const d of order){const b=map[d.c];V.bayEls[b.r+'-'+b.b].el.setAttribute('fill','#ffd34d');}
@@ -182,8 +183,16 @@ function sim(){
   const wk=REAL?REAL.length/ORDERS_DAYS*7:5*perDay;
   document.getElementById('aAvg').textContent=Math.round(ma/n)+' m';document.getElementById('bAvg').textContent=Math.round(mb/n)+' m';
   document.getElementById('aWk').textContent=(ma/n*wk/1.2/3600).toFixed(1)+' h';document.getElementById('bWk').textContent=(mb/n*wk/1.2/3600).toFixed(1)+' h';
-  const heat=(V,hits)=>{const mx=Math.max(1,...Object.values(hits));for(const k in V.bayEls){const h=(hits[k]||0)/mx;V.bayEls[k].fill=`rgb(${Math.round(227-h*(227-176))},${Math.round(232-h*(232-60))},${Math.round(239-h*(239-50))})`;V.bayEls[k].el.setAttribute('fill',V.bayEls[k].fill);}};
+  const heat=(V,hits)=>{const ks=Object.keys(V.bayEls).sort((a,b)=>(hits[b]||0)-(hits[a]||0));const n1=Math.ceil(ks.length*0.2),n2=Math.ceil(ks.length*0.6);
+    ks.forEach((k,i)=>{const f=(hits[k]||0)===0?'#e3e8ef':i<n1?'#2b5fa8':i<n2?'#9ab4d8':'#e3e8ef';V.bayEls[k].fill=f;V.bayEls[k].el.setAttribute('fill',f);
+      const t=V.bayEls[k].el.querySelector('title');if(t)t.textContent=`Run ${k.replace('-',' bay ')}: picked from on ${(hits[k]||0).toLocaleString()} orders`;});};
   heat(VA,hitsA);heat(VB,hitsB);
+  const lab=(id,t)=>document.getElementById(id).textContent=t;
+  if(REAL){const mo=ORDERS_DAYS/12;const hA=ta/3600/12,hB=tb/3600/12;
+    lab('aM',Math.round(ma/n)+' m');lab('aMk','avg metres / order (12 months)');lab('bM',Math.round(mb/n)+' m');lab('bMk','avg metres / order (12 months)');
+    lab('aT',fmtT(ta/n));lab('aTk','avg time / order');lab('bT',fmtT(tb/n));lab('bTk','avg time / order');
+    lab('aAvg',(ma/1000/12).toFixed(0)+' km');lab('aAvgk','walked / month');lab('bAvg',(mb/1000/12).toFixed(0)+' km');lab('bAvgk','walked / month');
+    lab('aWk',hA.toFixed(0)+' h');lab('aWkk','picking hours / month');lab('bWk',hB.toFixed(0)+' h');lab('bWkk','picking hours / month');}
   if(REAL){const mo=ORDERS_DAYS/12;const hA=ta/3600/(ORDERS_DAYS/mo),hB=tb/3600/(ORDERS_DAYS/mo);document.getElementById('status').textContent=`All ${n.toLocaleString()} real orders: today ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, by speed ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Picked by speed we would have saved ${((ma-mb)/1000/12).toFixed(0)} km of walking and ${(hA-hB).toFixed(0)} hours a month (${hA.toFixed(0)} h → ${hB.toFixed(0)} h picking time). Bays now shaded by visits.`;}
   else document.getElementById('status').textContent=`1,000 orders: A ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, B ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Per week at ${perDay} orders a day, B saves ${((ma-mb)/n*wk/1000).toFixed(0)} km of walking (${((ta-tb)/n*wk/3600).toFixed(1)} h). Bays now shaded by visits.`;
   };
@@ -196,6 +205,7 @@ function reset(){
   for(const V of [VA,VB]){for(const k in V.bayEls){V.bayEls[k].fill=V.bayEls[k].orig;V.bayEls[k].el.setAttribute('fill',V.bayEls[k].orig);}
     V.path.setAttribute('d','');V.dot.setAttribute('cx',goBay.x);V.dot.setAttribute('cy',goBay.y);}
   for(const id of ['aM','aT','aAvg','aWk','bM','bT','bAvg','bWk'])document.getElementById(id).textContent='–';
+  for(const [id,t] of [['aMk','metres this order'],['bMk','metres this order'],['aTk','time this order'],['bTk','time this order'],['aAvgk','avg metres / order (run)'],['bAvgk','avg metres / order (run)'],['aWkk','hours walking / week'],['bWkk','hours walking / week']])document.getElementById(id).textContent=t;
   document.getElementById('status').textContent='';
   document.getElementById('orderBox').innerHTML='Press <b>Race one order</b>. The same order is picked on both plans at the same time.';
   seed=12345;
