@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick walk demo: slot by speed vs by type</title>
+<meta name="claude:search" content="Interactive warehouse pick-walk simulator for a chefwear stores re-layout. Two top-down plans of the same racking side by side: products slotted by type (brands grouped together) versus slotted by selling speed (fast movers nearest the packing aisle). Press Race to watch a picker walk the same order on both plans, run 1,000 orders to compare metres and hours, and see a heat map of where picks land. Looks like a floor plan with animated dots and a scoreboard.">
+<style>
+:root{--navy:#1b2a4a;--gold:#c9a227;--bg:#f4f5f8;--card:#fff;--ink:#1b2226;--muted:#5b656a;--line:#d9dde3;--a:#b05c30;--b:#2e7d4f;--aisle:#fff6d6;--rack:#dfe6f1}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+header h1{margin:0;font-size:20px}header h1 b{color:var(--gold)}header p{margin:0;opacity:.85;font-size:13px}
+.wrap{padding:16px 22px;display:grid;gap:16px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.ctrl label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.ctrl input[type=number]{width:70px;padding:5px;border:1px solid var(--line);border-radius:6px}
+button{background:var(--navy);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer}button.gold{background:var(--gold);color:var(--navy)}button:disabled{opacity:.5;cursor:default}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.plans{grid-template-columns:1fr}}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.plan h2{margin:4px 6px 6px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}.plan h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.plan.A h2 span.tag{color:var(--a)}.plan.B h2 span.tag{color:var(--b)}
+svg{width:100%;height:auto;display:block}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.stat{background:var(--bg);border-radius:8px;padding:8px 10px}.stat .v{font-size:22px;font-weight:700;color:var(--navy)}.stat .k{font-size:12px;color:var(--muted)}
+.order{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px}
+.order code{background:var(--bg);padding:2px 6px;border-radius:4px;margin:2px;display:inline-block}
+.why{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px}.why h3{margin:0 0 6px;color:var(--navy)}.why li{margin:3px 0}
+.leg{font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;margin:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
+</style>
+</head>
+<body>
+<header><h1>Pick walk demo · <b>slot by speed</b> vs slot by type</h1><p>Same racking, same orders, same picker. Products come from 2 years of Sage sales. Walking speed 1.2 m/s, 15 s per line.</p></header>
+<div class="wrap">
+  <div class="ctrl">
+    <button id="bRace" class="gold">▶ Race one order</button>
+    <button id="bSim">Run 1,000 orders</button>
+    <button id="bReset" style="background:#5b656a">Reset</button>
+    <label>Lines per order (avg) <input id="nLines" type="number" min="1" max="12" value="3"></label>
+    <label>Orders per day <input id="nDay" type="number" min="10" max="2000" value="150"></label>
+    <label>Speed <input id="spd" type="range" min="1" max="8" value="3"></label>
+    <span id="status" style="font-size:13px;color:var(--muted)"></span>
+  </div>
+  <div class="plans">
+    <div class="plan A"><h2><span><span class="tag">A · By type</span> (how we pick today)</span><small>OH together, Wagamama together, NHSP together…</small></h2><div id="svgA"></div>
+      <div class="score"><div class="stat"><div class="v" id="aM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="aT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="aAvg">–</div><div class="k">avg metres / order (1,000)</div></div><div class="stat"><div class="v" id="aWk">–</div><div class="k">hours walking / week</div></div></div></div>
+    <div class="plan B"><h2><span><span class="tag">B · By speed</span> (the standard)</span><small>fastest sellers in the bays nearest the go-bay</small></h2><div id="svgB"></div>
+      <div class="score"><div class="stat"><div class="v" id="bM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="bT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="bAvg">–</div><div class="k">avg metres / order (1,000)</div></div><div class="stat"><div class="v" id="bWk">–</div><div class="k">hours walking / week</div></div></div></div>
+  </div>
+  <div class="leg"><span><span class="sw" style="background:#2b5fa8"></span>fast seller (top 20% of volume)</span><span><span class="sw" style="background:#9ab4d8"></span>medium</span><span><span class="sw" style="background:#e3e8ef"></span>slow (sells under 1 a week)</span><span><span class="sw" style="background:#ffd34d"></span>picked this order</span><span>After a 1,000-order run the bays shade by how often they were visited.</span></div>
+  <div class="order" id="orderBox">Press <b>Race one order</b>. The same order is picked on both plans at the same time.</div>
+  <div class="why"><h3>Why speed beats type</h3><ul>
+    <li><b>Picks are not evenly spread.</b> In our sales data the top 20% of codes make about 90% of the units sold. Put those 20% in the bays by the cross aisle and most walks stop at bay 1 or 2.</li>
+    <li><b>Grouping by brand spreads the fast codes across the whole warehouse.</b> OH, Wagamama, NHSP and Tibard all have fast and slow lines, so every order walks to the far end of several runs.</li>
+    <li><b>The picker never needs to know the brand.</b> The pick list carries the bin location; BinFinder and the WMS do the remembering. Codes stay in size order within a style wherever they sit.</li>
+    <li><b>It is easy to keep right.</b> Re-slot the handful of codes that change speed each quarter; nothing else moves.</li></ul></div>
+</div>
+<script>
+(async()=>{
+const data=await (await fetch('pickdata.json')).json();   // [{c:code,g:group,s:sold2yr,t:B|C}] sorted by sales desc
+/* ---- geometry (cm), matches the Stores plan: 8 runs x 7 bays, bay 270 x 110, aisles 280, cross aisle 300, go-bay central ---- */
+const BAY=270,DEP=110,GAP=10,AIS=280,NB=7,PAIR=2*DEP+GAP;
+const X0=AIS, Y0=60, LEN=NB*BAY, CROSS=300, W=4*PAIR+5*AIS+2*AIS-AIS, H=Y0+LEN+CROSS+260;
+const runX=r=>{const p=Math.floor((r-1)/2),h=(r-1)%2;return X0+p*(PAIR+AIS)+h*(DEP+GAP);};
+const aisleOf=r=>[0,0,1,1,2,2,3,3,4][r]; // aisle index to the pick face of run r (runs 1&8 outer, pairs share)
+const aisleX=a=>X0-AIS/2+a*(PAIR+AIS);
+const goBay={x:X0+(4*PAIR+5*AIS-AIS)/2,y:Y0+LEN+CROSS+60};
+const yCross=Y0+LEN;
+const bays=[];for(let r=1;r<=8;r++)for(let b=1;b<=NB;b++)bays.push({r,b,x:runX(r),y:yCross-b*BAY,cx:aisleX(aisleOf(r)),cy:yCross-b*BAY+BAY/2,codes:[],hits:0});
+const CAP=54; // columns per bay face (6 levels x 9, two deep); a carton code uses 54/32 of a column
+const cost=d=>d.t==='C'?54/32:1;
+const totalSales=data.reduce((a,d)=>a+d.s,0);
+let acc=0;data.forEach(d=>{acc+=d.s;d.band=acc<=totalSales*0.8?'fast':(d.s>=52?'mid':'slow');});
+/* ---- slotting ---- */
+function slot(order,bayOrder){ // order: codes in fill order; bayOrder: bays in fill order
+  const map={};let bi=0,used=0;
+  for(const d of order){ while(bi<bayOrder.length&&used+cost(d)>CAP){bi++;used=0;} const bay=bayOrder[Math.min(bi,bayOrder.length-1)]; used+=cost(d); map[d.c]=bay; }
+  return map;
+}
+const byType=data.slice().sort((a,b)=>a.g.localeCompare(b.g)||a.c.localeCompare(b.c));
+const baysSeq=bays.slice().sort((a,b)=>a.r-b.r||a.b-b.b);                       // run 1 bay 1..7, run 2 ...
+const bySpeed=data.slice();                                                       // already sales desc
+const dist=(bay)=>Math.abs(bay.cx-goBay.x)+(goBay.y-bay.cy);
+const baysNear=bays.slice().sort((a,b)=>a.b-b.b||dist(a)-dist(b));               // ring by ring, nearest runs first
+const mapA=slot(byType,baysSeq), mapB=slot(bySpeed,baysNear);
+/* ---- orders ---- */
+let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+const cum=[];data.reduce((a,d)=>{a+=d.s;cum.push(a);return a;},0);
+const pickCode=()=>{const r=rnd()*totalSales;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return data[lo];};
+function makeOrder(avg){const n=Math.max(1,Math.round(-Math.log(1-rnd())*avg)||1);const s=new Set();while(s.size<Math.min(n,12))s.add(pickCode());return [...s];}
+/* ---- routing: from go-bay, visit needed aisles left to right, in each go to the deepest bay and back ---- */
+function route(order,map){
+  const need={};for(const d of order){const b=map[d.c];const a=aisleOf(b.r);(need[a]=need[a]||[]).push(b);}
+  const pts=[{x:goBay.x,y:goBay.y}];let m=0;const visited=[];
+  const as=Object.keys(need).map(Number).sort((a,b)=>a-b);
+  // go to the nearest end first so the walk sweeps one way
+  const left=as.filter(a=>aisleX(a)<goBay.x),right=as.filter(a=>aisleX(a)>=goBay.x);
+  const seq=left.length&&right.length?(Math.abs(aisleX(left[0])-goBay.x)>Math.abs(aisleX(right[right.length-1])-goBay.x)?right.concat(left.slice().reverse()):left.slice().reverse().concat(right)):(left.length?left.slice().reverse():right);
+  const go=(x,y)=>{const p=pts[pts.length-1];m+=Math.abs(x-p.x)+Math.abs(y-p.y);pts.push({x,y});};
+  for(const a of seq){const ax=aisleX(a);const bl=need[a].sort((p,q)=>q.b-p.b);const deep=bl[0];
+    go(ax,yCross+CROSS/2);for(const b of bl.slice().reverse()){go(ax,b.cy);visited.push(b);}go(ax,yCross+CROSS/2);}
+  go(goBay.x,goBay.y);
+  return{pts,m:m/100,visited,lines:order.length};
+}
+const secs=r=>r.m/1.2+r.lines*15;
+/* ---- drawing ---- */
+const NS='http://www.w3.org/2000/svg';const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+function draw(id,map){
+  const host=document.getElementById(id);host.innerHTML='';
+  const s=el('svg',{viewBox:`0 0 ${W+2*AIS} ${H}`},host);
+  const g=el('g',{transform:`translate(${AIS},0)`},s);
+  for(let a=0;a<5;a++)el('rect',{x:aisleX(a)-AIS/2,y:Y0,width:AIS,height:LEN,fill:'var(--aisle)'},g);
+  el('rect',{x:X0-AIS,y:yCross,width:4*PAIR+5*AIS,height:CROSS,fill:'var(--aisle)'},g);
+  const bg={};for(const d of data){const b=map[d.c];const k=b.r+'-'+b.b;const o=bg[k]||(bg[k]={fast:0,n:0});o.n++;if(d.band==='fast')o.fast++;}
+  const bayEls={};
+  for(const b of bays){const o=bg[b.r+'-'+b.b]||{fast:0,n:1};const f=o.fast/o.n;
+    const fill=f>0.5?'#2b5fa8':f>0.12?'#9ab4d8':'#e3e8ef';
+    const r=el('rect',{x:b.x,y:b.y,width:DEP,height:BAY,fill,stroke:'#fff','stroke-width':4,rx:6},g);
+    const t=el('title',{},r);t.textContent=`Run ${b.r} bay ${b.b}: ${o.n} codes, ${o.fast} fast`;
+    bayEls[b.r+'-'+b.b]={el:r,fill,orig:fill};}
+  for(let r=1;r<=8;r++){const t=el('text',{x:runX(r)+DEP/2,y:Y0-18,'font-size':60,'text-anchor':'middle',fill:'#5b656a'},g);t.textContent='R'+r;}
+  for(let b=1;b<=NB;b++){const t=el('text',{x:X0-AIS-20,y:yCross-b*BAY+BAY/2+20,'font-size':54,'text-anchor':'end',fill:'#8a8f99'},g);t.textContent='bay '+b;}
+  el('rect',{x:goBay.x-180,y:goBay.y-50,width:360,height:100,fill:'#3a8f5a',rx:10},g);
+  const gt=el('text',{x:goBay.x,y:goBay.y+22,'font-size':60,'text-anchor':'middle',fill:'#fff','font-weight':'700'},g);gt.textContent='GO-BAY';
+  const path=el('path',{d:'',fill:'none',stroke:'#1b2a4a','stroke-width':14,'stroke-dasharray':'40 30',opacity:.7},g);
+  const dot=el('circle',{cx:goBay.x,cy:goBay.y,r:70,fill:id==='svgA'?'var(--a)':'var(--b)',stroke:'#fff','stroke-width':10},g);
+  return{bayEls,path,dot,g};
+}
+let VA=draw('svgA',mapA),VB=draw('svgB',mapB);
+const fmtT=s=>s>=60?Math.floor(s/60)+' min '+Math.round(s%60)+' s':Math.round(s)+' s';
+function showOrder(order){document.getElementById('orderBox').innerHTML='<b>Order: '+order.length+' line'+(order.length>1?'s':'')+'</b> '+order.map(d=>`<code>${d.c} <span style="color:#8a8f99">${d.g}</span> → A: R${mapA[d.c].r} bay ${mapA[d.c].b} · B: R${mapB[d.c].r} bay ${mapB[d.c].b}</code>`).join(' ');}
+let anim=null;
+function race(){
+  if(anim)cancelAnimationFrame(anim);
+  const order=makeOrder(+document.getElementById('nLines').value||3);showOrder(order);
+  const RA=route(order,mapA),RB=route(order,mapB);
+  for(const [V,R,map,pm,pt] of [[VA,RA,mapA,'aM','aT'],[VB,RB,mapB,'bM','bT']]){
+    for(const k in V.bayEls)V.bayEls[k].el.setAttribute('fill',V.bayEls[k].fill);
+    for(const d of order){const b=map[d.c];V.bayEls[b.r+'-'+b.b].el.setAttribute('fill','#ffd34d');}
+    V.path.setAttribute('d',R.pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' '));
+    document.getElementById(pm).textContent=Math.round(R.m)+' m';document.getElementById(pt).textContent=fmtT(secs(R));
+  }
+  const spd=+document.getElementById('spd').value*120; // cm per frame
+  let pa=0,pb=0;const total=r=>r.pts.reduce((a,p,i)=>i?a+Math.abs(p.x-r.pts[i-1].x)+Math.abs(p.y-r.pts[i-1].y):0,0);
+  const TA=total(RA),TB=total(RB);
+  const at=(r,d)=>{let acc=0;for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],L=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);if(acc+L>=d){const f=(d-acc)/L;return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};}acc+=L;}return r.pts[r.pts.length-1];};
+  const st=document.getElementById('status');st.textContent='Racing…';
+  const step=()=>{pa=Math.min(pa+spd,TA);pb=Math.min(pb+spd,TB);const A=at(RA,pa),B=at(RB,pb);
+    VA.dot.setAttribute('cx',A.x);VA.dot.setAttribute('cy',A.y);VB.dot.setAttribute('cx',B.x);VB.dot.setAttribute('cy',B.y);
+    if(pa<TA||pb<TB)anim=requestAnimationFrame(step);else{anim=null;st.textContent=`B walked ${Math.round(RA.m-RB.m)} m less (${Math.round((1-RB.m/RA.m)*100)}% shorter).`;}};
+  anim=requestAnimationFrame(step);
+}
+function sim(){
+  const n=1000,avg=+document.getElementById('nLines').value||3,perDay=+document.getElementById('nDay').value||150;
+  for(const V of [VA,VB])for(const b of bays)b.hits=0;
+  let ma=0,mb=0,ta=0,tb=0;const hitsA={},hitsB={};
+  for(let i=0;i<n;i++){const o=makeOrder(avg);const RA=route(o,mapA),RB=route(o,mapB);ma+=RA.m;mb+=RB.m;ta+=secs(RA);tb+=secs(RB);
+    for(const b of RA.visited)hitsA[b.r+'-'+b.b]=(hitsA[b.r+'-'+b.b]||0)+1;for(const b of RB.visited)hitsB[b.r+'-'+b.b]=(hitsB[b.r+'-'+b.b]||0)+1;}
+  const wk=5*perDay;
+  document.getElementById('aAvg').textContent=Math.round(ma/n)+' m';document.getElementById('bAvg').textContent=Math.round(mb/n)+' m';
+  document.getElementById('aWk').textContent=(ma/n*wk/1.2/3600).toFixed(1)+' h';document.getElementById('bWk').textContent=(mb/n*wk/1.2/3600).toFixed(1)+' h';
+  const heat=(V,hits)=>{const mx=Math.max(1,...Object.values(hits));for(const k in V.bayEls){const h=(hits[k]||0)/mx;V.bayEls[k].fill=`rgb(${Math.round(227-h*(227-176))},${Math.round(232-h*(232-60))},${Math.round(239-h*(239-50))})`;V.bayEls[k].el.setAttribute('fill',V.bayEls[k].fill);}};
+  heat(VA,hitsA);heat(VB,hitsB);
+  document.getElementById('status').textContent=`1,000 orders: A ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, B ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Per week at ${perDay} orders a day, B saves ${((ma-mb)/n*wk/1000).toFixed(0)} km of walking (${((ta-tb)/n*wk/3600).toFixed(1)} h). Bays now shaded by visits.`;
+}
+document.getElementById('bRace').onclick=race;document.getElementById('bSim').onclick=sim;
+function reset(){
+  if(anim)cancelAnimationFrame(anim);anim=null;
+  for(const V of [VA,VB]){for(const k in V.bayEls){V.bayEls[k].fill=V.bayEls[k].orig;V.bayEls[k].el.setAttribute('fill',V.bayEls[k].orig);}
+    V.path.setAttribute('d','');V.dot.setAttribute('cx',goBay.x);V.dot.setAttribute('cy',goBay.y);}
+  for(const id of ['aM','aT','aAvg','aWk','bM','bT','bAvg','bWk'])document.getElementById(id).textContent='–';
+  document.getElementById('status').textContent='';
+  document.getElementById('orderBox').innerHTML='Press <b>Race one order</b>. The same order is picked on both plans at the same time.';
+  seed=12345;
+}
+document.getElementById('bReset').onclick=reset;
+})();
+</script>
+</body>
+</html>
