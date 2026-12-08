@@ -83,7 +83,11 @@ function slot(order,bayOrder){ // order: codes in fill order; bayOrder: bays in 
 const binKey=d=>{const m=/^([A-Z])(\d{3})([A-D])$/.exec(d.b||'');return m?m[1]+m[2]+m[3]:(d.b?'Y'+d.b:'Z'+d.g);};
 const byType=data.slice().sort((a,b)=>binKey(a).localeCompare(binKey(b))||a.c.localeCompare(b.c));
 const baysSeq=bays.slice().sort((a,b)=>a.r-b.r||a.b-b.b);                       // run 1 bay 1..7, run 2 ...
-const bySpeed=data.slice();                                                       // already sales desc
+// plan B: rank style families (code minus size token) by total sales, keep sizes together, fastest families nearest the go-bay
+const SZ=/(XXS|XS|SS|MM|LL|XXL|XL)/;
+const fam=c=>{let m=SZ.exec(c);if(m)return c.slice(0,m.index)+'|'+c.slice(m.index+m[0].length);m=/\d{2}(\d{2}[A-Z]?(\/\d{2})?)$/.exec(c);if(m&&c.length>=8)return c.slice(0,m.index)+'|'+m[1];return c;};
+const famSales={};data.forEach(d=>{d.f=fam(d.c);famSales[d.f]=(famSales[d.f]||0)+d.s;});
+const bySpeed=data.slice().sort((a,b)=>famSales[b.f]-famSales[a.f]||a.f.localeCompare(b.f)||a.c.localeCompare(b.c));
 const dist=(bay)=>Math.abs(bay.cx-goBay.x)+(goBay.y-bay.cy);
 const baysNear=bays.slice().sort((a,b)=>a.b-b.b||dist(a)-dist(b));               // ring by ring, nearest runs first
 const mapA=slot(byType,baysSeq), mapB=slot(bySpeed,baysNear);
@@ -163,12 +167,18 @@ function race(){
     if(pa<TA||pb<TB)anim=requestAnimationFrame(step);else{anim=null;st.textContent=RB.m<=RA.m?`B walked ${Math.round(RA.m-RB.m)} m less (${Math.round((1-RB.m/RA.m)*100)}% shorter).`:`A walked ${Math.round(RB.m-RA.m)} m less on this order.`;}};
   anim=requestAnimationFrame(step);
 }
+let simRunning=false;
 function sim(){
+  if(simRunning)return;simRunning=true;
   const n=REAL?REAL.length:1000,avg=+document.getElementById('nLines').value||3,perDay=+document.getElementById('nDay').value||150;
-  for(const V of [VA,VB])for(const b of bays)b.hits=0;
-  let ma=0,mb=0,ta=0,tb=0;const hitsA={},hitsB={};
-  for(let i=0;i<n;i++){const o=REAL?REAL[i].lines:makeOrder(avg);const RA=route(o,mapA),RB=route(o,mapB);ma+=RA.m;mb+=RB.m;ta+=secs(RA);tb+=secs(RB);
-    for(const b of RA.visited)hitsA[b.r+'-'+b.b]=(hitsA[b.r+'-'+b.b]||0)+1;for(const b of RB.visited)hitsB[b.r+'-'+b.b]=(hitsB[b.r+'-'+b.b]||0)+1;}
+  const bS=document.getElementById('bSim'),st=document.getElementById('status');bS.disabled=true;
+  let ma=0,mb=0,ta=0,tb=0;const hitsA={},hitsB={};let i=0;
+  const chunk=()=>{const end=Math.min(n,i+1500);
+    for(;i<end;i++){const o=REAL?REAL[i].lines:makeOrder(avg);const RA=route(o,mapA),RB=route(o,mapB);ma+=RA.m;mb+=RB.m;ta+=secs(RA);tb+=secs(RB);
+      for(const b of RA.visited)hitsA[b.r+'-'+b.b]=(hitsA[b.r+'-'+b.b]||0)+1;for(const b of RB.visited)hitsB[b.r+'-'+b.b]=(hitsB[b.r+'-'+b.b]||0)+1;}
+    if(i<n){st.textContent=`Running… ${i.toLocaleString()} of ${n.toLocaleString()} orders`;setTimeout(chunk,0);return;}
+    finish();};
+  const finish=()=>{bS.disabled=false;simRunning=false;
   const wk=REAL?REAL.length/ORDERS_DAYS*7:5*perDay;
   document.getElementById('aAvg').textContent=Math.round(ma/n)+' m';document.getElementById('bAvg').textContent=Math.round(mb/n)+' m';
   document.getElementById('aWk').textContent=(ma/n*wk/1.2/3600).toFixed(1)+' h';document.getElementById('bWk').textContent=(mb/n*wk/1.2/3600).toFixed(1)+' h';
@@ -176,9 +186,12 @@ function sim(){
   heat(VA,hitsA);heat(VB,hitsB);
   if(REAL){const mo=ORDERS_DAYS/12;const hA=ta/3600/(ORDERS_DAYS/mo),hB=tb/3600/(ORDERS_DAYS/mo);document.getElementById('status').textContent=`All ${n.toLocaleString()} real orders: today ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, by speed ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Picked by speed we would have saved ${((ma-mb)/1000/12).toFixed(0)} km of walking and ${(hA-hB).toFixed(0)} hours a month (${hA.toFixed(0)} h → ${hB.toFixed(0)} h picking time). Bays now shaded by visits.`;}
   else document.getElementById('status').textContent=`1,000 orders: A ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, B ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Per week at ${perDay} orders a day, B saves ${((ma-mb)/n*wk/1000).toFixed(0)} km of walking (${((ta-tb)/n*wk/3600).toFixed(1)} h). Bays now shaded by visits.`;
+  };
+  st.textContent='Running…';setTimeout(chunk,0);
 }
 document.getElementById('bRace').onclick=race;document.getElementById('bSim').onclick=sim;
 function reset(){
+  if(simRunning)return;
   if(anim)cancelAnimationFrame(anim);anim=null;
   for(const V of [VA,VB]){for(const k in V.bayEls){V.bayEls[k].fill=V.bayEls[k].orig;V.bayEls[k].el.setAttribute('fill',V.bayEls[k].orig);}
     V.path.setAttribute('d','');V.dot.setAttribute('cx',goBay.x);V.dot.setAttribute('cy',goBay.y);}
