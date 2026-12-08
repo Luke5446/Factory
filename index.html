@@ -196,7 +196,7 @@ input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
           <label>Width (cm)<input id="rW" type="number" min="500" step="10"></label>
           <label>Length (cm)<input id="rH" type="number" min="500" step="10"></label>
         </div>
-        <p class="note" style="margin-top:8px">Warehouse 2 is drawn at an assumed 31 m × 30 m until measured. Change the size here; items keep their positions from the top-left corner.</p>
+        <p class="note" style="margin-top:8px">Warehouse 2 is drawn at 24.5 m × 30.7 m (Palletower drawing JN009996 rev3). Change the size here; items keep their positions from the top-left corner.</p>
       </section>
 
       <section class="card" aria-labelledby="hMz" id="mzCard">
@@ -281,7 +281,8 @@ input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 "use strict";
 const NS="http://www.w3.org/2000/svg";
 /* ---------- areas (sites): each has its own room, doors, item types, draft and saved versions ----------
-   Open ?site=stores for the Stores (Warehouse 2) plan. v2, 7 Dec 2026. */
+   Open ?site=stores for the Stores (Warehouse 2) plan. v2, 7 Dec 2026.
+   v2.1, 8 Dec 2026: Stores room set to 24.5 x 30.7 m and doors placed from Palletower drawing JN009996 rev3; aisles sized to the room. */
 const SITES={
   prod:{
     id:"prod",title:"New Production Floor Plan",sub:"Room 18.5 m × 25.5 m · cutting, production and EMB in one space",
@@ -311,17 +312,18 @@ const SITES={
     trayNote:"Plant room, outside or not needed"
   },
   stores:{
-    id:"stores",title:"Stores Floor Plan · Warehouse 2",sub:"Pick & pack racking, 8 centre runs × 7 bays picked to 3 m, B/C bulk bays on the walls · room size assumed until measured",
-    room:{w:3100,h:3000},roomEditable:true,
+    id:"stores",title:"Stores Floor Plan · Warehouse 2",sub:"Pick & pack racking, 8 centre runs × 7 bays picked to 3 m, B/C bulk bays on the walls · room 24.5 m × 30.7 m from Palletower JN009996 rev3",
+    room:{w:2453,h:3073},roomEditable:true,
     pillars:[],
     mezz:false,defaultMezz:{x:0,y:0,w:100,h:100,overlay:false},
     doors:[
-      {id:"d1",name:"Shutter to bulk / new production",side:"bottom",at:1300,len:400},
-      {id:"d2",name:"Goods out shutter (cold draft)",side:"left",at:2550,len:400},
-      {id:"d3",name:"Door",side:"left",at:2300,len:90},
-      {id:"d4",name:"Door",side:"top",at:40,len:90},
-      {id:"d5",name:"Door",side:"right",at:2000,len:90,fire:true},
-      {id:"d6",name:"Door",side:"top",at:2900,len:90}
+      {id:"d1",name:"Shutter to bulk / new production",side:"bottom",at:1070,len:330},
+      {id:"d2",name:"Goods out shutter (cold draft)",side:"left",at:2390,len:360},
+      {id:"d3",name:"Door",side:"left",at:2150,len:90},
+      {id:"d4",name:"Door",side:"top",at:310,len:90},
+      {id:"d5",name:"Door",side:"right",at:2150,len:90,fire:true},
+      {id:"d6",name:"Door",side:"top",at:2240,len:90},
+      {id:"d7",name:"Shutter (top wall)",side:"top",at:1900,len:290}
     ],
     depts:{
       rack:{label:"Racking (pick bays, bulk above / wall bays)",v:"--cut"},
@@ -359,12 +361,13 @@ function buildDraft(){ return SITE.id==="stores"?buildStoresDraft():buildProdDra
 function buildStoresDraft(){
   const L=[];let n=0;
   const add=(name,dept,w,h,x,y)=>{L.push({id:"i"+(++n),name,dept,w,h,x,y});};
-  const BAY=270,DEP=110,GAP=10,AIS=280,NB=7,PAIR=2*DEP+GAP,X0=DEP+AIS,Y0=100,CROSS=300;
+  const BAY=270,DEP=110,GAP=10,NB=7,PAIR=2*DEP+GAP,Y0=100,CROSS=300;
+  const AIS=Math.min(280,Math.floor((ROOM.w-2*DEP-4*PAIR)/5)), X0=DEP+AIS; // aisles sized to the room (262 at 24.5 m; Palletower draws 2785)
   const rackLen=NB*BAY, yCross=Y0+rackLen, blockW=4*PAIR+5*AIS;
   // side-wall bulk bays (B = 270, C = 135 on the Palletower drawing; drawn as 270 here, split as needed)
   for(let b=0;b<NB;b++){ add(`Wall bay L${b+1} (B/C bulk)`,"rack",DEP,BAY,0,Y0+b*BAY); add(`Wall bay R${b+1} (B/C bulk)`,"rack",DEP,BAY,ROOM.w-DEP,Y0+b*BAY); }
   // aisles: wall aisles + between pairs (FLT access to every run)
-  for(let a=0;a<5;a++) add(a===0||a===4?"FLT aisle 280 (wall bays + run)":"FLT aisle 280 (pick both sides)","walk",AIS,rackLen,X0+a*(PAIR+AIS)-AIS,Y0);
+  for(let a=0;a<5;a++) add(a===0||a===4?`FLT aisle ${AIS} (wall bays + run)`:`FLT aisle ${AIS} (pick both sides)`,"walk",AIS,rackLen,X0+a*(PAIR+AIS)-AIS,Y0);
   add("FLT cross aisle 300","walk",ROOM.w,CROSS,0,yCross);
   // centre runs, bays numbered from the cross-aisle end (bay 1 = nearest packing)
   for(let p=0;p<4;p++) for(let h=0;h<2;h++){
@@ -381,19 +384,19 @@ function buildStoresDraft(){
   // bottom zone: goods in by the left-wall shutters, packing on the right away from the draft
   const yPack=yCross+CROSS;
   add("Goods in (pallets off the goods-out shutter)","plant",420,ROOM.h-yPack-20,120,yPack+10);
-  add("Shutter to bulk / new production · keep clear 400","walk",400,300,1300,ROOM.h-300);
+  const dB=SITE.doors.find(d=>d.id==="d1"); add("Shutter to bulk / new production · keep clear","walk",dB.len,300,dB.at,ROOM.h-300);
   const cx=Math.round(ROOM.w*0.7/5)*5;
   add("Go-bay (picks dropped here) 360 × 100","pack",360,100,cx-180,yPack+20);
   const tw=90,tl=180,tg=150,span=4*tw+3*tg,tx0=cx-Math.round(span/2/5)*5;
   for(let i=0;i<4;i++){
     const x=tx0+i*(tw+tg);
     add(`Packing table ${i+1} 90 × 180`,"pack",tw,tl,x,yPack+190);
-    add(`Pallet ${i+1} 120 × 100`,"pack",120,100,x-15,yPack+190+tl+20);
+    add(`Pallet ${i+1} 120 × 100`,"pack",120,100,x-15,yPack+190+tl+10);
   }
   add("Pallet lane to goods out 100","walk",tx0+3*(tw+tg)+105-540,100,540,ROOM.h-110);
   add("Dispatch desk 160 × 80","desk",160,80,ROOM.w-300,yPack+40);
   add("WM desk 160 × 80","desk",160,80,ROOM.w-300,yPack+160);
-  add("Picking ladder (parked)","plant",60,120,cx+420,yPack+20);
+  add("Picking ladder (parked)","plant",60,120,cx-620,yPack+20);
   return L;
 }
 function buildProdDraft(){
