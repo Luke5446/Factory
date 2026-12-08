@@ -61,7 +61,7 @@ const data=await (await fetch('pickdata.json')).json();   // [{c:code,g:group,s:
 let ORDERS=null;try{const r=await fetch('orders.json');if(r.ok)ORDERS=await r.json();}catch(e){}   // optional real orders [{so,co,n:[codes]}]
 const byCode={};data.forEach(d=>byCode[d.c]=d);
 /* ---- geometry (cm), matches the Stores plan: 8 runs x 7 bays, bay 270 x 110, aisles 280, cross aisle 300, go-bay central ---- */
-const BAY=270,DEP=110,GAP=10,AIS=280,NB=7,PAIR=2*DEP+GAP;
+const BAY=270,DEP=110,GAP=10,AIS=262,NB=7,PAIR=2*DEP+GAP; // aisles 262 = (24.5 m room - wall bays - 4 pairs) / 5, Palletower JN009996 rev3
 const X0=AIS, Y0=60, LEN=NB*BAY, CROSS=300, W=4*PAIR+5*AIS+2*AIS-AIS, H=Y0+LEN+CROSS+260;
 const runX=r=>{const p=Math.floor((r-1)/2),h=(r-1)%2;return X0+p*(PAIR+AIS)+h*(DEP+GAP);};
 const aisleOf=r=>[0,0,1,1,2,2,3,3,4][r]; // aisle index to the pick face of run r (runs 1&8 outer, pairs share)
@@ -99,7 +99,7 @@ const qtyOf=(o,d)=>lastSO&&lastSO.lines.indexOf(d)>=0?lastSO.qty[lastSO.lines.in
 let lastSO=null;
 if(REAL){document.getElementById('lblLines').style.display='none';const perDay=Math.round(REAL.length/(ORDERS_DAYS||365)*7/5);document.getElementById('nDay').value=perDay;document.getElementById('lblDay').style.display='none';
   const avgL=(REAL.reduce((a,o)=>a+o.lines.length,0)/REAL.length).toFixed(1);
-  document.getElementById('hdrNote').textContent=`Same racking, same picker, and the ${REAL.length.toLocaleString()} orders we actually picked in the last 12 months (Tibard + OH despatches, pick-bin lines only, ${avgL} lines each on average). Plan A places products in the order of their real bins today. Walking speed 1.2 m/s, 15 s per line.`;
+  document.getElementById('hdrNote').textContent=`Same racking, same picker, and the ${REAL.length.toLocaleString()} orders we actually picked in the last 12 months (Tibard + OH despatches, pick-bin lines only, ${avgL} lines each on average). Plan A places products in the order of their real bins today. Racking to the Palletower rev3 drawing (24.5 m room, 2.62 m aisles). Walking speed 1.2 m/s, 15 s per line.`;
   document.getElementById('bSim').textContent='Run all 12 months of orders';}
 /* ---- routing: from go-bay, visit needed aisles left to right, in each go to the deepest bay and back ---- */
 function route(order,map){
