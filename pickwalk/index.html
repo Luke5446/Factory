@@ -37,15 +37,15 @@ svg{width:100%;height:auto;display:block}
     <button id="bSim">Run 1,000 orders</button>
     <button id="bReset" style="background:#5b656a">Reset</button>
     <label id="lblLines">Lines per order (avg) <input id="nLines" type="number" min="1" max="12" value="3"></label>
-    <label>Orders per day <input id="nDay" type="number" min="10" max="2000" value="150"></label>
+    <label id="lblDay">Orders per day <input id="nDay" type="number" min="10" max="2000" value="150"></label>
     <label>Speed <input id="spd" type="range" min="1" max="8" value="3"></label>
     <span id="status" style="font-size:13px;color:var(--muted)"></span>
   </div>
   <div class="plans">
     <div class="plan A"><h2><span><span class="tag">A · By type</span> (how we pick today)</span><small>today's BinFinder bins in aisle order: B/C = OH, G = Wagamama, L = NHSP…</small></h2><div id="svgA"></div>
-      <div class="score"><div class="stat"><div class="v" id="aM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="aT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="aAvg">–</div><div class="k">avg metres / order (1,000)</div></div><div class="stat"><div class="v" id="aWk">–</div><div class="k">hours walking / week</div></div></div></div>
+      <div class="score"><div class="stat"><div class="v" id="aM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="aT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="aAvg">–</div><div class="k">avg metres / order (run)</div></div><div class="stat"><div class="v" id="aWk">–</div><div class="k">hours walking / week</div></div></div></div>
     <div class="plan B"><h2><span><span class="tag">B · By speed</span> (the standard)</span><small>fastest sellers in the bays nearest the go-bay</small></h2><div id="svgB"></div>
-      <div class="score"><div class="stat"><div class="v" id="bM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="bT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="bAvg">–</div><div class="k">avg metres / order (1,000)</div></div><div class="stat"><div class="v" id="bWk">–</div><div class="k">hours walking / week</div></div></div></div>
+      <div class="score"><div class="stat"><div class="v" id="bM">–</div><div class="k">metres this order</div></div><div class="stat"><div class="v" id="bT">–</div><div class="k">time this order</div></div><div class="stat"><div class="v" id="bAvg">–</div><div class="k">avg metres / order (run)</div></div><div class="stat"><div class="v" id="bWk">–</div><div class="k">hours walking / week</div></div></div></div>
   </div>
   <div class="leg"><span><span class="sw" style="background:#2b5fa8"></span>fast seller (top 20% of volume)</span><span><span class="sw" style="background:#9ab4d8"></span>medium</span><span><span class="sw" style="background:#e3e8ef"></span>slow (sells under 1 a week)</span><span><span class="sw" style="background:#ffd34d"></span>picked this order</span><span>After a 1,000-order run the bays shade by how often they were visited.</span></div>
   <div class="order" id="orderBox">Press <b>Race one order</b>. The same order is picked on both plans at the same time.</div>
@@ -92,14 +92,15 @@ let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return see
 const cum=[];data.reduce((a,d)=>{a+=d.s;cum.push(a);return a;},0);
 const pickCode=()=>{const r=rnd()*totalSales;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m;}return data[lo];};
 function simOrder(avg){const n=Math.max(1,Math.round(-Math.log(1-rnd())*avg)||1);const s=new Set();while(s.size<Math.min(n,12))s.add(pickCode());return [...s];}
-let REAL=null,ORDERS_DAYS=365;if(ORDERS){ORDERS_DAYS=ORDERS.days||365;REAL=ORDERS.orders.map(o=>({so:o[0],co:o[1],lines:o[2].map(i=>data[i]).filter(Boolean)})).filter(o=>o.lines.length);}   // orders.json = {days, orders:[[so,customer,[index into pickdata]]]}
+let REAL=null,ORDERS_DAYS=365;if(ORDERS){ORDERS_DAYS=ORDERS.days||365;REAL=ORDERS.orders.map((o,i)=>({i:i+1,lines:o.map(l=>data[l[0]]).filter(Boolean),qty:o.map(l=>l[1])})).filter(o=>o.lines.length);}   // orders.json = {days, orders:[[[index into pickdata, qty],...],...]} - no SO or customer data
 let realIdx=0;
 function makeOrder(avg){if(REAL){const o=REAL[Math.floor(rnd()*REAL.length)];lastSO=o;return o.lines;}lastSO=null;return simOrder(avg);}
+const qtyOf=(o,d)=>lastSO&&lastSO.lines.indexOf(d)>=0?lastSO.qty[lastSO.lines.indexOf(d)]:null;
 let lastSO=null;
-if(REAL){document.getElementById('lblLines').style.display='none';const perDay=Math.round(REAL.length/(ORDERS_DAYS||365)*7/5);document.getElementById('nDay').value=perDay;
+if(REAL){document.getElementById('lblLines').style.display='none';const perDay=Math.round(REAL.length/(ORDERS_DAYS||365)*7/5);document.getElementById('nDay').value=perDay;document.getElementById('lblDay').style.display='none';
   const avgL=(REAL.reduce((a,o)=>a+o.lines.length,0)/REAL.length).toFixed(1);
-  document.getElementById('hdrNote').textContent=`Same racking, same orders, same picker. Orders are ${REAL.length.toLocaleString()} real despatched orders from Sage (last 12 months, Tibard + OH, ${avgL} pick lines each on average). Plan A places products in the order of their real bins today. Walking speed 1.2 m/s, 15 s per line.`;
-  document.getElementById('bSim').textContent='Run 1,000 real orders';}
+  document.getElementById('hdrNote').textContent=`Same racking, same picker, and the ${REAL.length.toLocaleString()} orders we actually picked in the last 12 months (Tibard + OH despatches, pick-bin lines only, ${avgL} lines each on average). Plan A places products in the order of their real bins today. Walking speed 1.2 m/s, 15 s per line.`;
+  document.getElementById('bSim').textContent='Run all 12 months of orders';}
 /* ---- routing: from go-bay, visit needed aisles left to right, in each go to the deepest bay and back ---- */
 function route(order,map){
   const need={};for(const d of order){const b=map[d.c];const a=aisleOf(b.r);(need[a]=need[a]||[]).push(b);}
@@ -140,7 +141,7 @@ function draw(id,map){
 }
 let VA=draw('svgA',mapA),VB=draw('svgB',mapB);
 const fmtT=s=>s>=60?Math.floor(s/60)+' min '+Math.round(s%60)+' s':Math.round(s)+' s';
-function showOrder(order){document.getElementById('orderBox').innerHTML='<b>'+(lastSO?'SO '+lastSO.so+(lastSO.co?' · '+lastSO.co:'')+': ':'Order: ')+order.length+' line'+(order.length>1?'s':'')+'</b> '+order.map(d=>`<code>${d.c} <span style="color:#8a8f99">${d.g}${d.b?' · today '+d.b:''}</span> → A: R${mapA[d.c].r} bay ${mapA[d.c].b} · B: R${mapB[d.c].r} bay ${mapB[d.c].b}</code>`).join(' ');}
+function showOrder(order){document.getElementById('orderBox').innerHTML='<b>'+(lastSO?'Real order '+lastSO.i.toLocaleString()+' of '+REAL.length.toLocaleString()+': ':'Order: ')+order.length+' line'+(order.length>1?'s':'')+'</b> '+order.map(d=>`<code>${d.c}${qtyOf(order,d)?' ×'+qtyOf(order,d):''} <span style="color:#8a8f99">${d.g}${d.b?' · today '+d.b:''}</span> → A: R${mapA[d.c].r} bay ${mapA[d.c].b} · B: R${mapB[d.c].r} bay ${mapB[d.c].b}</code>`).join(' ');}
 let anim=null;
 function race(){
   if(anim)cancelAnimationFrame(anim);
@@ -163,17 +164,18 @@ function race(){
   anim=requestAnimationFrame(step);
 }
 function sim(){
-  const n=1000,avg=+document.getElementById('nLines').value||3,perDay=+document.getElementById('nDay').value||150;
+  const n=REAL?REAL.length:1000,avg=+document.getElementById('nLines').value||3,perDay=+document.getElementById('nDay').value||150;
   for(const V of [VA,VB])for(const b of bays)b.hits=0;
   let ma=0,mb=0,ta=0,tb=0;const hitsA={},hitsB={};
-  for(let i=0;i<n;i++){const o=makeOrder(avg);const RA=route(o,mapA),RB=route(o,mapB);ma+=RA.m;mb+=RB.m;ta+=secs(RA);tb+=secs(RB);
+  for(let i=0;i<n;i++){const o=REAL?REAL[i].lines:makeOrder(avg);const RA=route(o,mapA),RB=route(o,mapB);ma+=RA.m;mb+=RB.m;ta+=secs(RA);tb+=secs(RB);
     for(const b of RA.visited)hitsA[b.r+'-'+b.b]=(hitsA[b.r+'-'+b.b]||0)+1;for(const b of RB.visited)hitsB[b.r+'-'+b.b]=(hitsB[b.r+'-'+b.b]||0)+1;}
-  const wk=5*perDay;
+  const wk=REAL?REAL.length/ORDERS_DAYS*7:5*perDay;
   document.getElementById('aAvg').textContent=Math.round(ma/n)+' m';document.getElementById('bAvg').textContent=Math.round(mb/n)+' m';
   document.getElementById('aWk').textContent=(ma/n*wk/1.2/3600).toFixed(1)+' h';document.getElementById('bWk').textContent=(mb/n*wk/1.2/3600).toFixed(1)+' h';
   const heat=(V,hits)=>{const mx=Math.max(1,...Object.values(hits));for(const k in V.bayEls){const h=(hits[k]||0)/mx;V.bayEls[k].fill=`rgb(${Math.round(227-h*(227-176))},${Math.round(232-h*(232-60))},${Math.round(239-h*(239-50))})`;V.bayEls[k].el.setAttribute('fill',V.bayEls[k].fill);}};
   heat(VA,hitsA);heat(VB,hitsB);
-  document.getElementById('status').textContent=`1,000 orders: A ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, B ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Per week at ${perDay} orders a day, B saves ${((ma-mb)/n*wk/1000).toFixed(0)} km of walking (${((ta-tb)/n*wk/3600).toFixed(1)} h). Bays now shaded by visits.`;
+  if(REAL){const mo=ORDERS_DAYS/12;const hA=ta/3600/(ORDERS_DAYS/mo),hB=tb/3600/(ORDERS_DAYS/mo);document.getElementById('status').textContent=`All ${n.toLocaleString()} real orders: today ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, by speed ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Picked by speed we would have saved ${((ma-mb)/1000/12).toFixed(0)} km of walking and ${(hA-hB).toFixed(0)} hours a month (${hA.toFixed(0)} h → ${hB.toFixed(0)} h picking time). Bays now shaded by visits.`;}
+  else document.getElementById('status').textContent=`1,000 orders: A ${Math.round(ma/n)} m and ${fmtT(ta/n)} per order, B ${Math.round(mb/n)} m and ${fmtT(tb/n)}. Per week at ${perDay} orders a day, B saves ${((ma-mb)/n*wk/1000).toFixed(0)} km of walking (${((ta-tb)/n*wk/3600).toFixed(1)} h). Bays now shaded by visits.`;
 }
 document.getElementById('bRace').onclick=race;document.getElementById('bSim').onclick=sim;
 function reset(){
