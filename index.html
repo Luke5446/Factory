@@ -256,6 +256,10 @@ input[type=number]{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
           <button id="bSave" class="primary">Save</button>
         </div>
         <ul class="saved" id="savedList"></ul>
+        <h2 id="hRepo" style="margin-top:12px">Saved in the repo</h2>
+        <p class="note" style="margin:0 0 6px">Options kept in the Factory repo's <code>layouts</code> folder. They load on any PC. With a GitHub token on this PC (Set up this PC), Save also puts the version here.</p>
+        <ul class="saved" id="repoList"><li class="empty">Loading…</li></ul>
+        <div class="actions" id="repoUI" hidden><button id="bToken">Set up this PC</button><span class="note" id="repoNote" style="align-self:center"></span></div>
         <div class="actions" id="fileUI" hidden>
           <button id="bExport">Export layout file</button>
           <label class="btn" for="fImport" tabindex="0" id="lImport">Import layout file</label>
@@ -283,6 +287,8 @@ const NS="http://www.w3.org/2000/svg";
 /* ---------- areas (sites): each has its own room, doors, item types, draft and saved versions ----------
    Open ?site=stores for the Stores (Warehouse 2) plan. v2, 7 Dec 2026.
    v2.1, 8 Dec 2026: Stores room set to 24.5 x 30.7 m and doors placed from Palletower drawing JN009996 rev3; aisles sized to the room.
+   v2.3, 11 Dec 2026: "Saved in the repo" list reads layouts/index.json so options kept in the repo load on any PC (browser-saved versions only live in that browser).
+   A PC with a GitHub token (Set up this PC) also writes each Save to layouts/ and can delete repo versions.
    v2.2, 8 Dec 2026: Stores frames 900 deep, aisles 2785, wall B/C bays at their rev3 positions. Existing browser copies keep the old draft until Reset to draft. */
 const SITES={
   prod:{
@@ -966,6 +972,74 @@ function renderSaved(list){
     return `<li><span><span>${esc(v.name||v.id)}</span><span class="when">${esc(when)}</span></span><span class="acts"><button data-load="${esc(v.id)}">Load</button><button data-del="${esc(v.id)}" class="danger">Delete</button></span></li>`;}).join("")
     :`<li class="empty">No saved versions yet. Name this layout and save it.</li>`;
 }
+/* layouts kept in the repo (layouts/index.json lists them). Anyone can load them; a PC with a
+   GitHub token (tibard_factory_token, fine-grained, Contents read+write on Luke5446/Factory) also
+   writes them on Save and removes them on Delete, through the GitHub contents API (read sha, put, retry once on a stale sha). */
+const REPO="Luke5446/Factory", REPO_API="https://api.github.com/repos/"+REPO+"/contents/";
+function ghToken(){try{return localStorage.getItem("tibard_factory_token")||"";}catch(e){return "";}}
+async function ghGet(path){const r=await fetch(REPO_API+path+"?ref=main&t="+Date.now(),{headers:{Authorization:"Bearer "+ghToken(),Accept:"application/vnd.github+json"},cache:"no-store"});
+  if(r.status===404)return null;if(!r.ok)throw new Error("GitHub "+r.status);const j=await r.json();
+  return{sha:j.sha,json:JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,"")))))};}
+async function ghPut(path,obj,msg,del){
+  for(let tries=0;tries<2;tries++){
+    const cur=await ghGet(path);const body={message:msg,branch:"main"};if(cur)body.sha=cur.sha;
+    if(!del)body.content=btoa(unescape(encodeURIComponent(JSON.stringify(obj,null,1))));
+    else if(!cur)return;
+    const r=await fetch(REPO_API+path,{method:del?"DELETE":"PUT",headers:{Authorization:"Bearer "+ghToken(),Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok)return;if(r.status!==409&&r.status!==422)throw new Error("GitHub "+r.status);
+  }
+  throw new Error("GitHub kept refusing");
+}
+let repoList=[];
+function renderRepo(list){
+  repoList=list;const canWrite=!!ghToken();
+  $("repoList").innerHTML=list.length?list.map((v,i)=>{const when=v.savedAt?new Date(v.savedAt).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"";
+    return `<li><span><span>${esc(v.name||v.file)}</span><span class="when">${esc(when)}</span></span><span class="acts"><button data-repo="${i}">Load</button>${canWrite?`<button data-repodel="${i}" class="danger">Delete</button>`:""}</span></li>`;}).join("")
+    :`<li class="empty">No repo versions for this area yet.</li>`;
+}
+async function loadRepoIndex(){
+  try{const r=await fetch("layouts/index.json",{cache:"no-store"});if(!r.ok)throw 0;const all=await r.json();
+    renderRepo((Array.isArray(all)?all:[]).filter(v=>(v.site||"prod")===SITE.id));return true;}
+  catch(e){$("repoList").innerHTML=`<li class="empty">Repo versions aren't available here (open the app from GitHub Pages).</li>`;return false;}
+}
+function repoNote(){$("repoNote").textContent=ghToken()?"This PC saves versions to the repo too (GitHub Pages shows them within a minute).":"Set up this PC to make Save put versions in the repo.";$("bToken").textContent=ghToken()?"Token":"Set up this PC";}
+(async()=>{ if(inViewer)return; $("repoUI").hidden=false; repoNote(); await loadRepoIndex(); })();
+$("bToken").onclick=()=>{
+  const cur=ghToken();
+  const t=prompt(cur?"This PC can save versions to the repo. Paste a new token to replace it, or clear the box to remove it.":"Paste a fine-grained GitHub token that can write the "+REPO+" repo (Contents: read and write). It stays in this browser only.",cur?"(kept)":"");
+  if(t===null)return;const v=t.trim();
+  try{if(!v)localStorage.removeItem("tibard_factory_token");else if(v!=="(kept)")localStorage.setItem("tibard_factory_token",v);}catch(e){alert("Could not keep the token in this browser.");}
+  repoNote();renderRepo(repoList);
+};
+async function repoSave(doc,id){
+  const file=SITE.id+"-"+id+".json", path="layouts/"+file;
+  status("Saving “"+doc.name+"” to the repo…");
+  const cur=await ghGet("layouts/index.json");const idx=(cur&&Array.isArray(cur.json)?cur.json:[]).filter(v=>v.file!==file);
+  idx.push({file,name:doc.name,site:SITE.id,savedAt:doc.savedAt});
+  idx.sort((a,b)=>String(a.site).localeCompare(String(b.site))||String(a.savedAt).localeCompare(String(b.savedAt)));
+  await ghPut(path,Object.assign({app:"tibard-floorplan",version:2},doc),"Floor plan: save "+SITE.id+" version “"+doc.name+"”");
+  await ghPut("layouts/index.json",idx,"Floor plan: index "+SITE.id+" version “"+doc.name+"”");
+  renderRepo(idx.filter(v=>(v.site||"prod")===SITE.id));
+}
+async function repoDelete(m){
+  status("Deleting “"+(m.name||m.file)+"” from the repo…");
+  const cur=await ghGet("layouts/index.json");const idx=(cur&&Array.isArray(cur.json)?cur.json:[]).filter(v=>v.file!==m.file);
+  await ghPut("layouts/"+m.file,null,"Floor plan: delete "+SITE.id+" version “"+(m.name||m.file)+"”",true);
+  await ghPut("layouts/index.json",idx,"Floor plan: index after deleting “"+(m.name||m.file)+"”");
+  renderRepo(idx.filter(v=>(v.site||"prod")===SITE.id));
+}
+$("repoList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-repo]"),d=e.target.closest("[data-repodel]");
+  if(b){const m=repoList[+b.dataset.repo];if(!m)return;
+    b.disabled=true;status("Loading “"+(m.name||m.file)+"”…");
+    try{const r=await fetch("layouts/"+m.file+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const v=await r.json();if(!v.site)v.site="prod";
+      if(loadLayout(Object.assign({},v,{name:m.name||v.name})))status("Loaded “"+(m.name||v.name)+"” from the repo. Undo to go back.");}
+    catch(err){status("Couldn't load that file from the repo.");}
+    b.disabled=false;}
+  if(d){if(!d.dataset.arm){d.dataset.arm="1";d.textContent="Confirm";return;}
+    const m=repoList[+d.dataset.repodel];if(!m)return;
+    try{await repoDelete(m);status("Deleted “"+(m.name||m.file)+"” from the repo.");}catch(err){status("Couldn't delete from the repo ("+err.message+"). Check the token.");renderRepo(repoList);}}
+});
 function refreshLocal(){renderSaved(localGet().slice().sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt))));}
 (async()=>{
   if(!inViewer){ $("fileUI").hidden=false; $("bPrint").hidden=false;
@@ -989,6 +1063,10 @@ $("bSave").onclick=async()=>{
   const L=localGet().filter(v=>v.id!==id); L.push(Object.assign({id},doc));
   if(localPut(L)){status("Saved “"+name+"” in this browser.");$("saveName").value="";setName(name);refreshLocal();}
   else status("This browser wouldn't save it. Use Export layout file instead.");
+  if(ghToken()){$("bSave").disabled=true;
+    try{await repoSave(doc,id);status("Saved “"+name+"” in this browser and in the repo.");}
+    catch(e){status("Saved in this browser, but the repo save failed ("+e.message+"). Check the token.");}
+    $("bSave").disabled=false;}
 };
 function loadLayout(v){
   if(!v||!Array.isArray(v.items))return false;
