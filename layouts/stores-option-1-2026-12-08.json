@@ -1,0 +1,891 @@
+{
+ "app": "tibard-floorplan",
+ "version": 2,
+ "site": "stores",
+ "name": "Option 1",
+ "savedAt": "2026-12-08T15:15:13.089Z",
+ "room": {
+  "widthCm": 2453,
+  "lengthCm": 3073
+ },
+ "items": [
+  {
+   "id": "i1",
+   "name": "Wall bay L1 · C (1 pallet wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 135,
+   "x": 0,
+   "y": 90
+  },
+  {
+   "id": "i2",
+   "name": "Wall bay L2 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 0,
+   "y": 230
+  },
+  {
+   "id": "i3",
+   "name": "Wall bay L3 · C (1 pallet wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 135,
+   "x": 0,
+   "y": 615
+  },
+  {
+   "id": "i4",
+   "name": "Wall bay L4 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 0,
+   "y": 760
+  },
+  {
+   "id": "i5",
+   "name": "Wall bay L5 · C (1 pallet wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 135,
+   "x": 0,
+   "y": 1145
+  },
+  {
+   "id": "i6",
+   "name": "Wall bay L6 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 0,
+   "y": 1285
+  },
+  {
+   "id": "i7",
+   "name": "Wall bay R1 · C (1 pallet wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 135,
+   "x": 2363,
+   "y": 75
+  },
+  {
+   "id": "i8",
+   "name": "Wall bay R2 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 2363,
+   "y": 220
+  },
+  {
+   "id": "i9",
+   "name": "Wall bay R3 · C (1 pallet wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 135,
+   "x": 2363,
+   "y": 610
+  },
+  {
+   "id": "i10",
+   "name": "Wall bay R4 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 2363,
+   "y": 750
+  },
+  {
+   "id": "i11",
+   "name": "Wall bay R5 · C (1 pallet wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 135,
+   "x": 2363,
+   "y": 1120
+  },
+  {
+   "id": "i12",
+   "name": "Wall bay R6 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 2363,
+   "y": 1260
+  },
+  {
+   "id": "i13",
+   "name": "Wall bay R7 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 2363,
+   "y": 1685
+  },
+  {
+   "id": "i14",
+   "name": "Wall bay R8 · B (2 pallets wide)",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 2363,
+   "y": 2395
+  },
+  {
+   "id": "i15",
+   "name": "FLT aisle 278 (wall bays + run)",
+   "dept": "walk",
+   "w": 278,
+   "h": 1890,
+   "x": 150,
+   "y": 100
+  },
+  {
+   "id": "i16",
+   "name": "FLT aisle 278 (pick both sides)",
+   "dept": "walk",
+   "w": 278,
+   "h": 1890,
+   "x": 618,
+   "y": 100
+  },
+  {
+   "id": "i17",
+   "name": "FLT aisle 278 (pick both sides)",
+   "dept": "walk",
+   "w": 278,
+   "h": 1890,
+   "x": 1086,
+   "y": 100
+  },
+  {
+   "id": "i18",
+   "name": "FLT aisle 278 (pick both sides)",
+   "dept": "walk",
+   "w": 278,
+   "h": 1890,
+   "x": 1554,
+   "y": 100
+  },
+  {
+   "id": "i19",
+   "name": "FLT aisle 278 (wall bays + run)",
+   "dept": "walk",
+   "w": 278,
+   "h": 1890,
+   "x": 2022,
+   "y": 100
+  },
+  {
+   "id": "i20",
+   "name": "FLT cross aisle 300",
+   "dept": "walk",
+   "w": 2453,
+   "h": 300,
+   "x": 0,
+   "y": 1990
+  },
+  {
+   "id": "i21",
+   "name": "R1 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 1720
+  },
+  {
+   "id": "i22",
+   "name": "R1 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 1450
+  },
+  {
+   "id": "i23",
+   "name": "R1 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 1180
+  },
+  {
+   "id": "i24",
+   "name": "R1 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 910
+  },
+  {
+   "id": "i25",
+   "name": "R1 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 640
+  },
+  {
+   "id": "i26",
+   "name": "R1 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 370
+  },
+  {
+   "id": "i27",
+   "name": "R1 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 428,
+   "y": 100
+  },
+  {
+   "id": "i28",
+   "name": "R2 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 1720
+  },
+  {
+   "id": "i29",
+   "name": "R2 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 1450
+  },
+  {
+   "id": "i30",
+   "name": "R2 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 1180
+  },
+  {
+   "id": "i31",
+   "name": "R2 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 910
+  },
+  {
+   "id": "i32",
+   "name": "R2 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 640
+  },
+  {
+   "id": "i33",
+   "name": "R2 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 370
+  },
+  {
+   "id": "i34",
+   "name": "R2 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 528,
+   "y": 100
+  },
+  {
+   "id": "i35",
+   "name": "R3 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 1720
+  },
+  {
+   "id": "i36",
+   "name": "R3 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 1450
+  },
+  {
+   "id": "i37",
+   "name": "R3 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 1180
+  },
+  {
+   "id": "i38",
+   "name": "R3 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 910
+  },
+  {
+   "id": "i39",
+   "name": "R3 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 640
+  },
+  {
+   "id": "i40",
+   "name": "R3 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 370
+  },
+  {
+   "id": "i41",
+   "name": "R3 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 896,
+   "y": 100
+  },
+  {
+   "id": "i42",
+   "name": "R4 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 1720
+  },
+  {
+   "id": "i43",
+   "name": "R4 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 1450
+  },
+  {
+   "id": "i44",
+   "name": "R4 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 1180
+  },
+  {
+   "id": "i45",
+   "name": "R4 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 910
+  },
+  {
+   "id": "i46",
+   "name": "R4 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 640
+  },
+  {
+   "id": "i47",
+   "name": "R4 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 370
+  },
+  {
+   "id": "i48",
+   "name": "R4 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 996,
+   "y": 100
+  },
+  {
+   "id": "i49",
+   "name": "R5 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 1720
+  },
+  {
+   "id": "i50",
+   "name": "R5 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 1450
+  },
+  {
+   "id": "i51",
+   "name": "R5 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 1180
+  },
+  {
+   "id": "i52",
+   "name": "R5 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 910
+  },
+  {
+   "id": "i53",
+   "name": "R5 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 640
+  },
+  {
+   "id": "i54",
+   "name": "R5 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 370
+  },
+  {
+   "id": "i55",
+   "name": "R5 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1364,
+   "y": 100
+  },
+  {
+   "id": "i56",
+   "name": "R6 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 1720
+  },
+  {
+   "id": "i57",
+   "name": "R6 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 1450
+  },
+  {
+   "id": "i58",
+   "name": "R6 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 1180
+  },
+  {
+   "id": "i59",
+   "name": "R6 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 910
+  },
+  {
+   "id": "i60",
+   "name": "R6 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 640
+  },
+  {
+   "id": "i61",
+   "name": "R6 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 370
+  },
+  {
+   "id": "i62",
+   "name": "R6 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1464,
+   "y": 100
+  },
+  {
+   "id": "i63",
+   "name": "R7 bay 1 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 1720
+  },
+  {
+   "id": "i64",
+   "name": "R7 bay 2 · fast",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 1450
+  },
+  {
+   "id": "i65",
+   "name": "R7 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 1180
+  },
+  {
+   "id": "i66",
+   "name": "R7 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 910
+  },
+  {
+   "id": "i67",
+   "name": "R7 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 640
+  },
+  {
+   "id": "i68",
+   "name": "R7 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 370
+  },
+  {
+   "id": "i69",
+   "name": "R7 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1832,
+   "y": 100
+  },
+  {
+   "id": "i70",
+   "name": "R8 bay 1 · returns / quarantine",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 1720
+  },
+  {
+   "id": "i71",
+   "name": "R8 bay 2 · returns / quarantine",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 1450
+  },
+  {
+   "id": "i72",
+   "name": "R8 bay 3",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 1180
+  },
+  {
+   "id": "i73",
+   "name": "R8 bay 4",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 910
+  },
+  {
+   "id": "i74",
+   "name": "R8 bay 5",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 640
+  },
+  {
+   "id": "i75",
+   "name": "R8 bay 6 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 370
+  },
+  {
+   "id": "i76",
+   "name": "R8 bay 7 · slow",
+   "dept": "rack",
+   "w": 90,
+   "h": 270,
+   "x": 1932,
+   "y": 100
+  },
+  {
+   "id": "i77",
+   "name": "Goods in (pallets off the goods-out shutter)",
+   "dept": "plant",
+   "w": 420,
+   "h": 763,
+   "x": 120,
+   "y": 2300
+  },
+  {
+   "id": "i78",
+   "name": "Shutter to bulk / new production · keep clear",
+   "dept": "walk",
+   "w": 330,
+   "h": 300,
+   "x": 1070,
+   "y": 2773
+  },
+  {
+   "id": "i79",
+   "name": "Go-bay (picks dropped here) 360 × 100",
+   "dept": "pack",
+   "w": 360,
+   "h": 100,
+   "x": 1535,
+   "y": 2310
+  },
+  {
+   "id": "i80",
+   "name": "Packing table 1 90 × 180",
+   "dept": "pack",
+   "w": 90,
+   "h": 180,
+   "x": 1310,
+   "y": 2480
+  },
+  {
+   "id": "i81",
+   "name": "Pallet 1 120 × 100",
+   "dept": "pack",
+   "w": 120,
+   "h": 100,
+   "x": 1295,
+   "y": 2670
+  },
+  {
+   "id": "i82",
+   "name": "Packing table 2 90 × 180",
+   "dept": "pack",
+   "w": 90,
+   "h": 180,
+   "x": 1550,
+   "y": 2480
+  },
+  {
+   "id": "i83",
+   "name": "Pallet 2 120 × 100",
+   "dept": "pack",
+   "w": 120,
+   "h": 100,
+   "x": 1535,
+   "y": 2670
+  },
+  {
+   "id": "i84",
+   "name": "Packing table 3 90 × 180",
+   "dept": "pack",
+   "w": 90,
+   "h": 180,
+   "x": 1790,
+   "y": 2480
+  },
+  {
+   "id": "i85",
+   "name": "Pallet 3 120 × 100",
+   "dept": "pack",
+   "w": 120,
+   "h": 100,
+   "x": 1775,
+   "y": 2670
+  },
+  {
+   "id": "i86",
+   "name": "Packing table 4 90 × 180",
+   "dept": "pack",
+   "w": 90,
+   "h": 180,
+   "x": 2030,
+   "y": 2480
+  },
+  {
+   "id": "i87",
+   "name": "Pallet 4 120 × 100",
+   "dept": "pack",
+   "w": 120,
+   "h": 100,
+   "x": 2015,
+   "y": 2670
+  },
+  {
+   "id": "i88",
+   "name": "Pallet lane to goods out 100",
+   "dept": "walk",
+   "w": 1595,
+   "h": 100,
+   "x": 540,
+   "y": 2963
+  },
+  {
+   "id": "i89",
+   "name": "Dispatch desk 80 × 160",
+   "dept": "desk",
+   "w": 160,
+   "h": 80,
+   "x": 2190,
+   "y": 2990
+  },
+  {
+   "id": "i90",
+   "name": "WM desk 80 × 160",
+   "dept": "desk",
+   "w": 80,
+   "h": 160,
+   "x": 2310,
+   "y": 2720
+  },
+  {
+   "id": "i91",
+   "name": "Picking ladder (parked)",
+   "dept": "plant",
+   "w": 60,
+   "h": 120,
+   "x": 1095,
+   "y": 2310
+  }
+ ],
+ "doors": [
+  {
+   "id": "d1",
+   "name": "Shutter to bulk / new production",
+   "side": "bottom",
+   "at": 1070,
+   "len": 330
+  },
+  {
+   "id": "d2",
+   "name": "Goods out shutter (cold draft)",
+   "side": "left",
+   "at": 2390,
+   "len": 360
+  },
+  {
+   "id": "d3",
+   "name": "Door",
+   "side": "left",
+   "at": 2150,
+   "len": 90
+  },
+  {
+   "id": "d4",
+   "name": "Door",
+   "side": "top",
+   "at": 310,
+   "len": 90
+  },
+  {
+   "id": "d5",
+   "name": "Door",
+   "side": "right",
+   "at": 2150,
+   "len": 90,
+   "fire": true
+  },
+  {
+   "id": "d6",
+   "name": "Door",
+   "side": "top",
+   "at": 2240,
+   "len": 90
+  },
+  {
+   "id": "d7",
+   "name": "Shutter (top wall)",
+   "side": "top",
+   "at": 1900,
+   "len": 290
+  }
+ ],
+ "mezz": {
+  "x": 0,
+  "y": 0,
+  "w": 100,
+  "h": 100,
+  "overlay": false
+ }
+}

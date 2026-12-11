@@ -1,0 +1,20 @@
+[
+ {
+  "file": "prod-option-1-2026-10-05.json",
+  "name": "Option 1",
+  "site": "prod",
+  "savedAt": "2026-10-05T14:13:43.705Z"
+ },
+ {
+  "file": "prod-option-2-with-mezz-2026-10-05.json",
+  "name": "Option 2 with mezz",
+  "site": "prod",
+  "savedAt": "2026-10-05T19:45:06.413Z"
+ },
+ {
+  "file": "stores-option-1-2026-12-08.json",
+  "name": "Option 1",
+  "site": "stores",
+  "savedAt": "2026-12-08T15:15:13.089Z"
+ }
+]
